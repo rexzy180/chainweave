@@ -14,11 +14,14 @@ word has to start with the last letter of the word before it. Keep the chain
 alive and your points multiply (×2, ×3, up to ×5). 90 seconds on the clock.
 
 - **Trace** a word through touching tiles (diagonals count), 3–8 letters,
-  from the built-in word list of ~2,600 everyday English words.
+  from the built-in word list of ~2,600 everyday English words. A golden
+  thread draws itself through the tiles as you trace.
 - **Chain it:** the banner always shows the letter your next word must start
-  with. Tiles that can start it glow gold.
-- **Score:** Scrabble-ish letter values + a length bonus, × your chain
-  multiplier. Rare letters (Q, Z, J, X) are worth the most.
+  with. Tiles that can start it glow gold, and the chain trail under the
+  banner shows every word woven so far.
+- **Score:** Scrabble-ish letter values (printed on every tile) + a length
+  bonus, × your chain multiplier. Rare letters (Q, Z, J, X) are worth the
+  most. Weave through the **✦ golden tile** to double a whole word.
 - **Stuck?** Shuffle for fresh letters (−25 points, the chain stays
   playable) or take a hint (−15, three per game) that lights up a word.
 - Best score is saved in the browser. Works offline, no sign-up, no network.
@@ -51,7 +54,7 @@ the screenshots in `screenshots/`).
 
 ## Tests
 
-Logic tests (board generation, solver, chain rule, scoring, timer) and a
-real Playwright play-through (trace a word, chain-break rejection, hint,
-shuffle, timer, console/network checks, screenshots) live beside the repo
-in `../tests/` — 74 logic checks and 26 browser checks, all passing.
+Logic tests (board generation, solver, chain rule, scoring, timer, golden
+✦ tile) and a real Playwright play-through (trace a word, thread line,
+chain trail, chain-break rejection, hint, shuffle, timer, console/network
+checks, screenshots) live beside the repo in `../tests2/`.

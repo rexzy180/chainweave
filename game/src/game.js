@@ -18,23 +18,38 @@ export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
 export const SCREEN_OVER = 'over';
 
-export function scoreWord(word, chainLength) {
+export function scoreWord(word, chainLength, threadBonus = false) {
   let sum = 0;
   for (const ch of word) sum += LETTER_VALUES[ch] ?? 1;
   sum += lengthBonus(word.length);
   const mult = Math.min(chainLength, CHAIN_MULT_CAP);
-  return { points: sum * mult, base: sum, mult };
+  const points = threadBonus ? sum * mult * 2 : sum * mult;
+  return { points, base: sum, mult, bonus: threadBonus };
+}
+
+/**
+ * Pick the golden thread tile: a cell that lies on some word on this board,
+ * so the bonus is always reachable. Prefers cells of longer words.
+ */
+export function pickBonusCell(rng, available) {
+  if (available.length === 0) return null;
+  const byLength = [...available].sort((a, b) => b.word.length - a.word.length);
+  const top = byLength.slice(0, Math.min(12, byLength.length));
+  const pick = top[rng.int(top.length)];
+  return pick.path[rng.int(pick.path.length)];
 }
 
 export function createGame(seed) {
   const rng = createRandom(seed);
   const first = generateBoard(rng, null);
+  const available = findWords(first.letters);
   return {
     seed,
     rng,
     screen: SCREEN_TITLE,
     letters: first.letters,
-    available: findWords(first.letters),
+    available,
+    bonus: pickBonusCell(rng, available), // the ✦ tile: weave through it to double a word
     path: [], // cell indexes of the word being traced, in order
     found: [], // { word, points, mult }
     foundSet: new Set(),
@@ -133,8 +148,9 @@ export function submitWord(game) {
     return false;
   }
   const chainLength = game.chain + 1;
-  const { points, base, mult } = scoreWord(word, chainLength);
-  game.found.push({ word, points, mult });
+  const throughBonus = game.bonus !== null && game.path.includes(game.bonus);
+  const { points, base, mult } = scoreWord(word, chainLength, throughBonus);
+  game.found.push({ word, points, mult, bonus: throughBonus });
   game.foundSet.add(word);
   game.score += points;
   game.chain = chainLength;
@@ -143,11 +159,12 @@ export function submitWord(game) {
     game.bestWord = { word, points };
   }
   const next = requiredLetter(game);
+  const bonusBit = throughBonus ? ' + ✦ thread bonus ×2!' : '';
   setMessage(
     game,
     mult > 1
-      ? `+${points} — “${word.toUpperCase()}” chained ×${mult}! Next: “${next.toUpperCase()}…”`
-      : `+${points} — “${word.toUpperCase()}” woven in! Next word must start with “${next.toUpperCase()}”.`,
+      ? `+${points} — “${word.toUpperCase()}” chained ×${mult}!${bonusBit} Next: “${next.toUpperCase()}…”`
+      : `+${points} — “${word.toUpperCase()}” woven in!${bonusBit} Next word must start with “${next.toUpperCase()}”.`,
     'good',
   );
   game.path = [];
@@ -166,6 +183,7 @@ export function shuffleBoard(game) {
   const next = generateBoard(game.rng, need);
   game.letters = next.letters;
   game.available = findWords(next.letters);
+  game.bonus = pickBonusCell(game.rng, game.available);
   game.path = [];
   game.hint = null;
   setMessage(game, `New letters woven (−${SHUFFLE_COST}). The chain still needs “${(need ?? '–').toUpperCase()}”.`, '');
